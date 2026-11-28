@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foto Kunker Mensos</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b4f8a">
+<style>
+body{font-family:sans-serif;margin:0;padding:16px;background:#f4f6f8;text-align:center}
+h2{color:#0b4f8a} input[type=text]{width:90%;max-width:360px;padding:10px;font-size:16px;border:1px solid #bbb;border-radius:8px}
+.btn{display:block;width:90%;max-width:360px;margin:14px auto;padding:16px;font-size:18px;border:0;border-radius:12px;background:#0b4f8a;color:#fff;cursor:pointer}
+.btn:disabled{background:#999} #preview{max-width:92%;border-radius:12px;margin-top:10px;display:none}
+#status{margin-top:12px;font-size:15px}
+</style></head><body>
+<h2>📷 Foto Kunker Mensos</h2>
+<p>Ambil foto, lalu kirim. Foto langsung masuk ke folder Drive kegiatan.</p>
+<input type="text" id="nama" placeholder="Nama pengirim (boleh kosong)">
+<input type="file" id="foto" accept="image/*" capture="environment" style="display:none">
+<button class="btn" onclick="document.getElementById('foto').click()">Ambil / Pilih Foto</button>
+<img id="preview">
+<button class="btn" id="kirim" onclick="kirim()" disabled>Kirim Foto</button>
+<button class="btn" id="install" style="display:none;background:#2e7d32">Pasang Aplikasi di HP</button>
+<div id="status"></div>
+<script>
+// URL Apps Script (jembatan unggah ke Drive) — isi setelah deploy Apps Script
+const SCRIPT_URL = 'GANTI_DENGAN_URL_APPS_SCRIPT';
+let base64=null;
+document.getElementById('foto').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{ base64=r.result.split(',')[1];
+    const img=document.getElementById('preview'); img.src=r.result; img.style.display='block';
+    document.getElementById('kirim').disabled=false; };
+  r.readAsDataURL(f);
+});
+async function kirim(){
+  const btn=document.getElementById('kirim'), st=document.getElementById('status');
+  if(SCRIPT_URL.includes('GANTI')){ st.textContent='⚠️ URL Apps Script belum diisi.'; return; }
+  btn.disabled=true; st.textContent='Mengirim…';
+  try{
+    const res=await fetch(SCRIPT_URL,{method:'POST',headers:{'Content-Type':'text/plain'},
+      body:JSON.stringify({base64:base64,nama:document.getElementById('nama').value})});
+    const data=await res.json();
+    st.innerHTML=data.ok?('✅ Terkirim: '+data.name):('❌ Gagal: '+(data.error||'tidak diketahui'));
+  }catch(err){ st.textContent='❌ Gagal: '+err.message; }
+  btn.disabled=false;
+}
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js'); }
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferredPrompt=e;
+  document.getElementById('install').style.display='block'; });
+document.getElementById('install').addEventListener('click',async()=>{
+  if(!deferredPrompt)return; deferredPrompt.prompt(); await deferredPrompt.userChoice;
+  deferredPrompt=null; document.getElementById('install').style.display='none'; });
+</script></body></html>
