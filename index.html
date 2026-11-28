@@ -27,9 +27,17 @@ let base64=null;
 document.getElementById('foto').addEventListener('change',e=>{
   const f=e.target.files[0]; if(!f)return;
   const r=new FileReader();
-  r.onload=()=>{ base64=r.result.split(',')[1];
-    const img=document.getElementById('preview'); img.src=r.result; img.style.display='block';
-    document.getElementById('kirim').disabled=false; };
+  r.onload=()=>{ const img=new Image();
+    img.onload=()=>{ // kompres: sisi terpanjang maks 1600px, JPEG kualitas 0.8
+      const maks=1600; let w=img.width,h=img.height;
+      if(Math.max(w,h)>maks){ const k=maks/Math.max(w,h); w=Math.round(w*k); h=Math.round(h*k); }
+      const c=document.createElement('canvas'); c.width=w; c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      const dataUrl=c.toDataURL('image/jpeg',0.8);
+      base64=dataUrl.split(',')[1];
+      const pv=document.getElementById('preview'); pv.src=dataUrl; pv.style.display='block';
+      document.getElementById('kirim').disabled=false; };
+    img.src=r.result; };
   r.readAsDataURL(f);
 });
 async function kirim(){
